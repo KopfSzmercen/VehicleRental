@@ -203,7 +203,12 @@ namespace VehicleRental.Persistence.Migrations
                     b.HasIndex("CurrentVehicleId")
                         .IsUnique();
 
-                    b.ToTable("Rentals", (string)null);
+                    b.ToTable("Rentals", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Rentals_Payment", "(\"Status\" <> 'Completed' AND \"PaymentStatus\" IS NULL AND \"PaidAt\" IS NULL) OR (\"Status\" = 'Completed' AND \"PaymentStatus\" IS NOT NULL AND \"PaymentStatus\" = 'Paid' AND \"PaidAt\" IS NOT NULL) OR (\"Status\" = 'Completed' AND \"PaymentStatus\" IS NOT NULL AND \"PaymentStatus\" = 'Unpaid' AND \"PaidAt\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_Rentals_StatusTimestamps", "(\"Status\" = 'Active' AND \"CompletedAt\" IS NULL AND \"CancelledAt\" IS NULL) OR (\"Status\" = 'Completed' AND \"CompletedAt\" IS NOT NULL AND \"CancelledAt\" IS NULL) OR (\"Status\" = 'Cancelled' AND \"CompletedAt\" IS NULL AND \"CancelledAt\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("VehicleRental.Rentals.Domain.RentalsVehicle", b =>

@@ -34,7 +34,24 @@ internal static class RentalsVehicleConfiguration
 
         builder.Entity<Rental>(b =>
         {
-            b.ToTable("Rentals");
+            // Status and PaymentStatus are derivable from the timestamps; the database guards their consistency.
+            // The SQL is kept on single lines so the model does not depend on the file's line endings.
+            b.ToTable("Rentals", t =>
+            {
+                t.HasCheckConstraint(
+                    "CK_Rentals_StatusTimestamps",
+                    "(\"Status\" = 'Active' AND \"CompletedAt\" IS NULL AND \"CancelledAt\" IS NULL) " +
+                    "OR (\"Status\" = 'Completed' AND \"CompletedAt\" IS NOT NULL AND \"CancelledAt\" IS NULL) " +
+                    "OR (\"Status\" = 'Cancelled' AND \"CompletedAt\" IS NULL AND \"CancelledAt\" IS NOT NULL)");
+
+                // A CHECK passes when it evaluates to NULL, so PaymentStatus (nullable) is tested with IS NOT NULL
+                // before comparing it; otherwise a completed rental without a payment status would be accepted.
+                t.HasCheckConstraint(
+                    "CK_Rentals_Payment",
+                    "(\"Status\" <> 'Completed' AND \"PaymentStatus\" IS NULL AND \"PaidAt\" IS NULL) " +
+                    "OR (\"Status\" = 'Completed' AND \"PaymentStatus\" IS NOT NULL AND \"PaymentStatus\" = 'Paid' AND \"PaidAt\" IS NOT NULL) " +
+                    "OR (\"Status\" = 'Completed' AND \"PaymentStatus\" IS NOT NULL AND \"PaymentStatus\" = 'Unpaid' AND \"PaidAt\" IS NULL)");
+            });
 
             b.HasKey(r => r.Id);
 
