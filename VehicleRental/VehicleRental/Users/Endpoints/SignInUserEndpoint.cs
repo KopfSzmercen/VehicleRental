@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -43,22 +42,12 @@ internal sealed class SignInUserEndpoint : IEndpoint
 
         var userRoles = await userManager.GetRolesAsync(user);
 
-        var userClaims = await userManager.GetClaimsAsync(user);
+        var token = tokensManager.CreateToken(user.Id, userRoles.ToList());
 
-        foreach (var role in userRoles) userClaims.Add(new Claim(ClaimTypes.Role, role));
-
-        var token = tokensManager.CreateToken(
-            user.Id,
-            userRoles.ToList(),
-            [
-                ..userClaims.ToList()
-            ]
-        );
-
-        return TypedResults.Ok(new Response(token.AccessToken, token.RefreshToken));
+        return TypedResults.Ok(new Response(token.AccessToken));
     }
 
-    public sealed record Response(string Token, string RefreshToken);
+    public sealed record Response(string Token);
 
     public sealed record Request
     {

@@ -9,11 +9,7 @@ namespace VehicleRental.Users.Infrastructure.Tokens;
 
 internal sealed class TokensManager(IOptions<TokensOptions> options) : ITokensManager
 {
-    public JsonWebToken CreateToken(
-        Guid userId,
-        List<string> roles,
-        List<Claim>? claims = null
-    )
+    public JsonWebToken CreateToken(Guid userId, List<string> roles)
     {
         var now = DateTimeOffset.UtcNow;
 
@@ -45,10 +41,7 @@ internal sealed class TokensManager(IOptions<TokensOptions> options) : ITokensMa
 
         return new JsonWebToken
         {
-            AccessToken = accessToken,
-            RefreshToken = Guid.NewGuid().ToString(),
-            Expiry = ((DateTimeOffset)jwt.ValidTo).ToUnixTimeSeconds(),
-            UserId = userId
+            AccessToken = accessToken
         };
     }
 }

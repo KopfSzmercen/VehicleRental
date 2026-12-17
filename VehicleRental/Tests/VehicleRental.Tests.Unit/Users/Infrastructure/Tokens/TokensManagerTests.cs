@@ -22,16 +22,13 @@ public class TokensManagerTests
         var sut = new TokensManager(Options.Create(tokensOptions));
 
         //Act
-        var token = sut.CreateToken(
-            Guid.NewGuid(),
-            ["Admin", "User"],
-            [new Claim("Test", "Test")]
-        );
+        var userId = Guid.NewGuid();
+
+        var token = sut.CreateToken(userId, ["Admin", "User"]);
 
         //Assert
         token.ShouldNotBeNull();
         token.AccessToken.ShouldNotBeNullOrEmpty();
-        token.RefreshToken.ShouldNotBeNullOrEmpty();
 
         var handler = new JwtSecurityTokenHandler();
         var jwtToken = handler.ReadJwtToken(token.AccessToken);
@@ -40,5 +37,13 @@ public class TokensManagerTests
         var claims = jwtToken.Claims.ToList();
         claims.ShouldNotBeNull();
         claims.ShouldContain(c => c.Type == ClaimTypes.Role && c.Value == "Admin");
+        claims.ShouldContain(c => c.Type == ClaimTypes.Role && c.Value == "User");
+        claims.ShouldContain(c => c.Type == "sub" && c.Value == userId.ToString());
+        claims.ShouldContain(c => c.Type == "UserId" && c.Value == userId.ToString());
+
+        claims.Select(c => c.Type).Distinct().OrderBy(t => t).ShouldBe(
+            new[] { "aud", "exp", "iat", "iss", "jti", "nbf", "sub", "UserId", ClaimTypes.Role }.OrderBy(t => t));
+
+        (jwtToken.ValidTo - jwtToken.ValidFrom).ShouldBe(TimeSpan.FromMinutes(30));
     }
 }

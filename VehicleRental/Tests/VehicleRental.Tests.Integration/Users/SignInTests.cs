@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Shouldly;
 using VehicleRental.Users.Endpoints;
@@ -49,6 +50,9 @@ public class SignInTests(TestWebApplication testWebApplication) : IDisposable, I
 
         result.ShouldNotBeNull();
         result.Token.ShouldNotBeNull();
+
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        body.RootElement.EnumerateObject().Select(p => p.Name).ShouldBe(["token"]);
     }
 
     [Fact]
