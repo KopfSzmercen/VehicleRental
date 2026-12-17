@@ -23,11 +23,3 @@ internal sealed class UnitOfWork(AppDbContext context) : IUnitOfWork
         }
     }
 }
-
-internal sealed class InMemoryUnitOfWork : IUnitOfWork
-{
-    public Task SaveChangesAsync(CancellationToken cancellationToken = default)
-    {
-        return Task.CompletedTask;
-    }
-}

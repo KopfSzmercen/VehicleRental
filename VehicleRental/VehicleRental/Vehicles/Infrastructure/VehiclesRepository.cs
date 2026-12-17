@@ -23,14 +23,6 @@ internal sealed class VehiclesRepository(AppDbContext dbContext) : IVehicleRepos
         return Task.CompletedTask;
     }
 
-    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        var vehicle = await GetByIdAsync(id, cancellationToken);
-        if (vehicle is null) return;
-
-        dbContext.Vehicles.Remove(vehicle);
-    }
-
     public async Task<bool> IsUniqueByRegistrationNumberAsync(string registrationNumber,
         CancellationToken cancellationToken = default)
     {

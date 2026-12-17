@@ -8,8 +8,6 @@ internal interface IVehicleRepository
 
     Task UpdateAsync(Vehicle vehicle, CancellationToken cancellationToken = default);
 
-    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
-
     Task<bool> IsUniqueByRegistrationNumberAsync(string registrationNumber,
         CancellationToken cancellationToken = default);
 

@@ -68,29 +68,8 @@ internal sealed class Vehicle
         UpdatedAt = now;
     }
 
-    public void Archive(DateTimeOffset now)
-    {
-        Status = VehicleStatus.Archived;
-        UpdatedAt = now;
-        CurrentGeoLocalization = null;
-    }
-
-    public void PutToMaintenance(DateTimeOffset now)
-    {
-        if (Status is not VehicleStatus.Available)
-            throw new BusinessRuleValidationException("Can not put vehicle to maintenance.");
-
-        Status = VehicleStatus.InMaintenance;
-        UpdatedAt = now;
-    }
-
     public void AddLegalDocument(VehicleLegalDocument legalDocument)
     {
         _legalDocuments.Add(legalDocument);
-    }
-
-    public void UpdateGeoLocalization(GeoLocalization geoLocalization)
-    {
-        CurrentGeoLocalization = geoLocalization;
     }
 }

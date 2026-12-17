@@ -16,9 +16,4 @@ internal static class RentalsModuleInfrastructureExtensions
         services.AddSingleton<IPaymentGateway, FakePaymentGateway>();
         return services;
     }
-
-    public static WebApplication UseRentalsModuleInfrastructure(this WebApplication app)
-    {
-        return app;
-    }
 }

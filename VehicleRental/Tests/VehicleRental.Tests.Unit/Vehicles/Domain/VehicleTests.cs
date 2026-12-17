@@ -131,62 +131,6 @@ public class VehicleTests
     }
 
     [Fact]
-    public void Archive_ShouldSetStatusToArchivedAndClearLocalization()
-    {
-        // Arrange
-        var vehicle = CreateValidVehicle();
-        // Simulate making it available first
-        var legalDocument = CreateValidLegalDocument();
-        vehicle.AddLegalDocument(legalDocument);
-        vehicle.MakeAvailable(_now.AddSeconds(-5));
-
-        var archiveTime = _now;
-
-        // Act
-        vehicle.Archive(archiveTime);
-
-        // Assert
-        vehicle.Status.ShouldBe(VehicleStatus.Archived);
-        vehicle.UpdatedAt.ShouldBe(archiveTime);
-        vehicle.CurrentGeoLocalization.ShouldBeNull();
-    }
-
-    [Fact]
-    public void PutToMaintenance_WhenVehicleIsAvailable_ShouldSucceed()
-    {
-        // Arrange
-        var vehicle = CreateValidVehicle();
-        var legalDocument = CreateValidLegalDocument();
-        vehicle.AddLegalDocument(legalDocument);
-        vehicle.MakeAvailable(_now.AddSeconds(-5));
-        var maintenanceTime = _now;
-
-        // Act
-        vehicle.PutToMaintenance(maintenanceTime);
-
-        // Assert
-        vehicle.Status.ShouldBe(VehicleStatus.InMaintenance);
-        vehicle.UpdatedAt.ShouldBe(maintenanceTime);
-    }
-
-    [Theory]
-    [InlineData(VehicleStatus.InVerification)]
-    [InlineData(VehicleStatus.InMaintenance)]
-    [InlineData(VehicleStatus.Archived)]
-    internal void PutToMaintenance_WhenVehicleIsNotAvailable_ShouldThrowBusinessRuleValidationException(
-        VehicleStatus initialStatus)
-    {
-        // Arrange
-        var vehicle = CreateValidVehicle();
-        if (initialStatus == VehicleStatus.Archived) vehicle.Archive(_now.AddSeconds(-5));
-
-        // Act & Assert
-        // Only test reachable states easily without internal manipulation
-        if (initialStatus == VehicleStatus.Archived || initialStatus == VehicleStatus.InVerification)
-            Should.Throw<BusinessRuleValidationException>(() => vehicle.PutToMaintenance(_now));
-    }
-
-    [Fact]
     public void AddLegalDocument_ShouldAddDocumentToList()
     {
         // Arrange
@@ -200,19 +144,5 @@ public class VehicleTests
         vehicle.LegalDocuments.ShouldNotBeEmpty();
         vehicle.LegalDocuments.Count.ShouldBe(1);
         vehicle.LegalDocuments[0].ShouldBe(legalDocument);
-    }
-
-    [Fact]
-    public void UpdateGeoLocalization_ShouldUpdateCurrentGeoLocalization()
-    {
-        // Arrange
-        var vehicle = CreateValidVehicle();
-        var newGeoLocalization = GeoLocalization.Create(20, 20);
-
-        // Act
-        vehicle.UpdateGeoLocalization(newGeoLocalization);
-
-        // Assert
-        vehicle.CurrentGeoLocalization.ShouldBe(newGeoLocalization);
     }
 }

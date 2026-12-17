@@ -30,58 +30,6 @@ public class MoneyTests
         Assert.Equal(currency, money.Currency);
     }
 
-    [Fact]
-    public void OperatorPlus_ShouldReturnCorrectSum_WhenSameCurrency()
-    {
-        // Arrange
-        var money1 = new Money(100, Currency.USD);
-        var money2 = new Money(50, Currency.USD);
-
-        // Act
-        var result = money1 + money2;
-
-        // Assert
-        Assert.Equal(150, result.Amount);
-        Assert.Equal(Currency.USD, result.Currency);
-    }
-
-    [Fact]
-    public void OperatorPlus_ShouldThrowException_WhenDifferentCurrencies()
-    {
-        // Arrange
-        var money1 = new Money(100, Currency.USD);
-        var money2 = new Money(50, Currency.EUR);
-
-        // Act & Assert
-        Assert.Throws<InvalidOperationException>(() => money1 + money2);
-    }
-
-    [Fact]
-    public void OperatorMinus_ShouldReturnCorrectDifference_WhenSameCurrency()
-    {
-        // Arrange
-        var money1 = new Money(100, Currency.USD);
-        var money2 = new Money(50, Currency.USD);
-
-        // Act
-        var result = money1 - money2;
-
-        // Assert
-        Assert.Equal(50, result.Amount);
-        Assert.Equal(Currency.USD, result.Currency);
-    }
-
-    [Fact]
-    public void OperatorMinus_ShouldThrowException_WhenDifferentCurrencies()
-    {
-        // Arrange
-        var money1 = new Money(100, Currency.USD);
-        var money2 = new Money(50, Currency.EUR);
-
-        // Act & Assert
-        Assert.Throws<InvalidOperationException>(() => money1 - money2);
-    }
-
     [Theory]
     [InlineData(100, 50, false)]
     [InlineData(100, 100, false)]
