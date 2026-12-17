@@ -14,7 +14,7 @@ internal class AddVehicleLegalDocumentEndpoint : IEndpoint
     {
         app.MapPost("{vehicleId:guid}/legal-documents", Handle)
             .RequireAuthorization(policy => policy.RequireRole(UserRole.Admin))
-            .WithRequestValidation<RequestValidator>()
+            .WithRequestValidation<Request>()
             .WithSummary("Adds a legal document to a vehicle (Admin only)");
     }
 

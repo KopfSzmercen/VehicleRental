@@ -14,7 +14,7 @@ internal sealed class SignInUserndpoint : IEndpoint
     public static void Map(IEndpointRouteBuilder app)
     {
         app.MapPost("sign-in", Handle)
-            .WithRequestValidation<RequestValidator>()
+            .WithRequestValidation<Reuqest>()
             .WithSummary("Sign in user and return JWT token");
     }
 

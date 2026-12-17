@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
 using Shouldly;
 using VehicleRental.Vehicles.Endpoints;
 
@@ -72,5 +73,32 @@ public class AddVehicleLegalDocumentTests(TestWebApplication testWebApplication)
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task GivenEmptyNameAndPastValidTo_AddLegalDocument_ShouldReturnValidationProblem()
+    {
+        // Arrange
+        var client = await testWebApplication
+            .CreateClient()
+            .SignInAsAdminAsync(testWebApplication);
+
+        var vehicleId = await testWebApplication.SeedVehicleInVerificationAsync();
+
+        var addDocumentRequest = new AddVehicleLegalDocumentEndpoint.Request
+        {
+            Name = " ",
+            ValidTo = DateTimeOffset.UtcNow.AddDays(-1)
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync($"/vehicles/{vehicleId}/legal-documents", addDocumentRequest);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        problem.ShouldNotBeNull();
+        problem.Errors.ShouldContainKey("Name");
+        problem.Errors.ShouldContainKey("ValidTo");
     }
 }

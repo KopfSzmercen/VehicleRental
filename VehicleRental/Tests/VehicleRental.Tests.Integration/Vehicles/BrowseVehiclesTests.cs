@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
 using Shouldly;
 using VehicleRental.Common.Pagination;
 using VehicleRental.Vehicles.Endpoints;
@@ -45,5 +46,28 @@ public class BrowseVehiclesTests(TestWebApplication testWebApplication) : IDispo
 
         deserializedResponse.ShouldNotBeNull();
         deserializedResponse.ShouldBeOfType<PaginatedEntity<BrowseVehiclesEndpoint.BrowseVehiclesItemDto>>();
+    }
+
+    [Theory]
+    [InlineData(0, 10)]
+    [InlineData(1, 0)]
+    [InlineData(-1, 10)]
+    public async Task GivenPageNumberOrPageSizeBelowOne_BrowseVehicles_ShouldReturnValidationProblem(
+        int pageNumber,
+        int pageSize)
+    {
+        // Arrange
+        var client = await testWebApplication
+            .CreateClient()
+            .SignInAsAdminAsync(testWebApplication);
+
+        // Act
+        var response = await client.GetAsync($"/vehicles?PageNumber={pageNumber}&PageSize={pageSize}");
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        problem.ShouldNotBeNull();
+        problem.Errors.ShouldNotBeEmpty();
     }
 }

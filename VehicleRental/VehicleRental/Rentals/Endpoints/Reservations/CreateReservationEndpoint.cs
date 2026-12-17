@@ -78,7 +78,7 @@ public sealed class CreateReservationEndpoint : IEndpoint
                 .WithMessage("Start date must be in the future.");
 
             RuleFor(x => x.DurationInSeconds)
-                .GreaterThan(0).WithMessage("Duration must be greater than 0 seconds.");
+                .InclusiveBetween(60, 86400).WithMessage("Duration must be between 60 and 86400 seconds.");
         }
     }
 

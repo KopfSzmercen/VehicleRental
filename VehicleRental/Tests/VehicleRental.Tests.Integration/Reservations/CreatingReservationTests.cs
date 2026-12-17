@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -122,6 +123,48 @@ public class CreatingReservationTests(TestWebApplication testWebApplication) : I
             .SingleAsync();
 
         rentalVehicle.Reservation.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(30)]
+    [InlineData(59)]
+    [InlineData(86401)]
+    public async Task GivenDurationOutsideAllowedRange_CreateReservation_ShouldReturnValidationProblem(
+        int durationInSeconds)
+    {
+        // Arrange
+        var client = await testWebApplication.CreateClient().SignInAsUserAsync(testWebApplication);
+        var vehicleId = await testWebApplication.SeedAvailableVehicleAsync();
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            "/reservations",
+            ValidRequestFor(vehicleId) with { DurationInSeconds = durationInSeconds });
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        problem.ShouldNotBeNull();
+        problem.Errors.ShouldContainKey("DurationInSeconds");
+    }
+
+    [Theory]
+    [InlineData(60)]
+    [InlineData(86400)]
+    public async Task GivenDurationAtAllowedBoundary_CreateReservation_ShouldSucceed(int durationInSeconds)
+    {
+        // Arrange
+        var client = await testWebApplication.CreateClient().SignInAsUserAsync(testWebApplication);
+        var vehicleId = await testWebApplication.SeedAvailableVehicleAsync();
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            "/reservations",
+            ValidRequestFor(vehicleId) with { DurationInSeconds = durationInSeconds });
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     private static CreateReservationEndpoint.Request ValidRequestFor(Guid vehicleId)

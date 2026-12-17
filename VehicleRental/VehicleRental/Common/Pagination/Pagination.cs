@@ -1,3 +1,4 @@
+using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,6 +37,20 @@ public sealed record PaginationQuery
     [FromQuery] public int PageNumber { get; init; } = 1;
 
     [FromQuery] public int PageSize { get; init; } = 10;
+}
+
+public sealed class PaginationQueryValidator : AbstractValidator<PaginationQuery>
+{
+    public PaginationQueryValidator()
+    {
+        RuleFor(x => x.PageNumber)
+            .GreaterThanOrEqualTo(1)
+            .WithMessage("Page number must be greater than 0.");
+
+        RuleFor(x => x.PageSize)
+            .GreaterThanOrEqualTo(1)
+            .WithMessage("Page size must be greater than 0.");
+    }
 }
 
 public static class Pagination

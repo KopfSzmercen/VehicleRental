@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
 using Shouldly;
 using VehicleRental.Users.Endpoints;
 
@@ -48,5 +49,25 @@ public class SignInTests(TestWebApplication testWebApplication) : IDisposable, I
 
         result.ShouldNotBeNull();
         result.Token.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task GivenMissingEmailAndPassword_SignIn_ShouldReturnValidationProblem()
+    {
+        // Arrange
+        var client = testWebApplication.CreateClient();
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            "users/sign-in",
+            new { Email = (string?)null, Password = (string?)null });
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        problem.ShouldNotBeNull();
+        problem.Errors.ShouldContainKey("Email");
+        problem.Errors.ShouldContainKey("Password");
     }
 }
