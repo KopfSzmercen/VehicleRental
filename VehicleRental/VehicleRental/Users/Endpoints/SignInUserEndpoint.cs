@@ -9,12 +9,12 @@ using VehicleRental.Users.Infrastructure.Tokens;
 
 namespace VehicleRental.Users.Endpoints;
 
-internal sealed class SignInUserndpoint : IEndpoint
+internal sealed class SignInUserEndpoint : IEndpoint
 {
     public static void Map(IEndpointRouteBuilder app)
     {
         app.MapPost("sign-in", Handle)
-            .WithRequestValidation<Reuqest>()
+            .WithRequestValidation<Request>()
             .WithSummary("Sign in user and return JWT token");
     }
 
@@ -25,7 +25,7 @@ internal sealed class SignInUserndpoint : IEndpoint
         [FromServices] SignInManager<User> signInManager,
         [FromServices] UserManager<User> userManager,
         [FromServices] ITokensManager tokensManager,
-        [FromBody] Reuqest request)
+        [FromBody] Request request)
     {
         var user = await userManager.FindByEmailAsync(request.Email);
 
@@ -60,13 +60,13 @@ internal sealed class SignInUserndpoint : IEndpoint
 
     public sealed record Response(string Token, string RefreshToken);
 
-    public sealed record Reuqest
+    public sealed record Request
     {
         public string Email { get; init; } = null!;
         public string Password { get; init; } = null!;
     }
 
-    private sealed class RequestValidator : AbstractValidator<Reuqest>
+    private sealed class RequestValidator : AbstractValidator<Request>
     {
         public RequestValidator()
         {

@@ -27,14 +27,14 @@ public class GetMeTests(TestWebApplication testWebApplication) : IDisposable
 
         await client.PostAsJsonAsync("/users", registerUserRequest);
 
-        var signInRequest = new SignInUserndpoint.Reuqest
+        var signInRequest = new SignInUserEndpoint.Request
         {
             Email = "test@t.pl",
             Password = "password"
         };
 
         var signInResponse = await client.PostAsJsonAsync("users/sign-in", signInRequest);
-        var signInResult = await signInResponse.Content.ReadFromJsonAsync<SignInUserndpoint.Response>();
+        var signInResult = await signInResponse.Content.ReadFromJsonAsync<SignInUserEndpoint.Response>();
 
         // Act
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", signInResult!.Token);

@@ -59,14 +59,10 @@ internal sealed class RentalsVehicle
         return true;
     }
 
-    public void CancelReservation(Guid reservationId, Guid userId, DateTimeOffset now)
+    public void CancelReservation(DateTimeOffset now)
     {
-        if (Reservation is null
-            || Reservation.Id != reservationId
-            || Reservation.UserId != userId
-            || Reservation.Status != ReservationStatus.Active
-            || Reservation.IsExpired(now))
-            throw new BusinessRuleValidationException($"Reservation with ID {reservationId} does not exist.");
+        if (Reservation is null)
+            throw new BusinessRuleValidationException("Vehicle is not reserved.");
 
         Reservation.Cancel(now);
         UpdatedAt = now;

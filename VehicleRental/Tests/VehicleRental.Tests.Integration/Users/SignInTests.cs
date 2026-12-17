@@ -33,7 +33,7 @@ public class SignInTests(TestWebApplication testWebApplication) : IDisposable, I
 
         await client.PostAsJsonAsync("/users", registerUserRequest);
 
-        var signInRequest = new SignInUserndpoint.Reuqest
+        var signInRequest = new SignInUserEndpoint.Request
         {
             Email = "test@t.pl",
             Password = "password"
@@ -45,7 +45,7 @@ public class SignInTests(TestWebApplication testWebApplication) : IDisposable, I
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        var result = await response.Content.ReadFromJsonAsync<SignInUserndpoint.Response>();
+        var result = await response.Content.ReadFromJsonAsync<SignInUserEndpoint.Response>();
 
         result.ShouldNotBeNull();
         result.Token.ShouldNotBeNull();

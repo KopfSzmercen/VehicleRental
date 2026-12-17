@@ -17,7 +17,7 @@ public class RentalsVehicleConcurrencyTests(TestWebApplication testWebApplicatio
 
 
     [Fact]
-    public async Task ConcurrencyColumn_OnRentalsVehicleAggregate_ShouldHandleOptimisicLocking()
+    public async Task ConcurrencyColumn_OnRentalsVehicleAggregate_ShouldHandleOptimisticLocking()
     {
         var rentalVehicleId = Guid.NewGuid();
 
