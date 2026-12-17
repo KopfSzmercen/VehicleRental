@@ -212,6 +212,81 @@ public class BrowsingReservationsTests(TestWebApplication testWebApplication) : 
         result.Items.Single().Status.ShouldBe(ReservationStatus.Cancelled);
     }
 
+    [Fact]
+    public async Task GivenUserFiltersByVehicles_BrowseReservations_ShouldReturnOwnReservationsOfThoseVehiclesAndIgnoreUsersFilter()
+    {
+        // Arrange
+        var (user, _, vehicleA, _, _) = await ReserveThreeVehiclesAsync();
+        var adminId = await testWebApplication.GetUserIdAsync("admin@admin.com");
+
+        // Act
+        var items = await BrowseAsync(user, $"VehiclesIds={vehicleA}&UsersIds={adminId}");
+
+        // Assert
+        var item = items.ShouldHaveSingleItem();
+        item.VehicleId.ShouldBe(vehicleA);
+        item.UserId.ShouldBe(await testWebApplication.GetUserIdAsync("user@t.pl"));
+    }
+
+    [Fact]
+    public async Task GivenAdminFiltersByUsersOrVehicles_BrowseReservations_ShouldNarrowTheResults()
+    {
+        // Arrange
+        var (_, admin, vehicleA, vehicleB, vehicleC) = await ReserveThreeVehiclesAsync();
+        var userId = await testWebApplication.GetUserIdAsync("user@t.pl");
+
+        // Act
+        var byUser = await BrowseAsync(admin, $"UsersIds={userId}");
+        var byVehicle = await BrowseAsync(admin, $"VehiclesIds={vehicleC}");
+        var byUserAndVehicle = await BrowseAsync(admin, $"UsersIds={userId}&VehiclesIds={vehicleB}&VehiclesIds={vehicleC}");
+
+        // Assert
+        byUser.Select(i => i.VehicleId).ShouldBe([vehicleA, vehicleB], ignoreOrder: true);
+        byUser.ShouldAllBe(i => i.UserId == userId);
+
+        byVehicle.ShouldHaveSingleItem().UserId.ShouldNotBe(userId);
+
+        byUserAndVehicle.ShouldHaveSingleItem().VehicleId.ShouldBe(vehicleB);
+    }
+
+    // The user ("user@t.pl") reserves vehicles A and B, the administrator ("admin@admin.com") reserves vehicle C.
+    private async Task<(HttpClient User, HttpClient Admin, Guid VehicleA, Guid VehicleB, Guid VehicleC)>
+        ReserveThreeVehiclesAsync()
+    {
+        var user = await testWebApplication.CreateClient().SignInAsUserAsync(testWebApplication);
+        var admin = await testWebApplication.CreateClient().SignInAsAdminAsync(testWebApplication);
+
+        var vehicleA = await testWebApplication.SeedAvailableVehicleAsync();
+        var vehicleB = await testWebApplication.SeedAvailableVehicleAsync();
+        var vehicleC = await testWebApplication.SeedAvailableVehicleAsync();
+
+        foreach (var (client, vehicleId) in new[] { (user, vehicleA), (user, vehicleB), (admin, vehicleC) })
+        {
+            var response = await client.PostAsJsonAsync("/reservations", new CreateReservationEndpoint.Request
+            {
+                VehicleId = vehicleId,
+                StartDate = DateTimeOffset.UtcNow.AddMinutes(3),
+                DurationInSeconds = 3600
+            });
+            response.EnsureSuccessStatusCode();
+        }
+
+        return (user, admin, vehicleA, vehicleB, vehicleC);
+    }
+
+    private static async Task<List<BrowseReservationsEndpoint.BrowseReservationItemResponse>> BrowseAsync(
+        HttpClient client,
+        string filters)
+    {
+        var response = await client.GetAsync($"/reservations?PageNumber=1&PageSize=10&{filters}");
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var result = await response.Content
+            .ReadFromJsonAsync<PaginatedEntity<BrowseReservationsEndpoint.BrowseReservationItemResponse>>();
+
+        return result!.Items.ToList();
+    }
+
     [Theory]
     [InlineData(0, 10)]
     [InlineData(1, 0)]

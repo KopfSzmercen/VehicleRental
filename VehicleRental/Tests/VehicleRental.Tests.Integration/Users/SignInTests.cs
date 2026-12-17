@@ -74,4 +74,51 @@ public class SignInTests(TestWebApplication testWebApplication) : IDisposable, I
         problem.Errors.ShouldContainKey("Email");
         problem.Errors.ShouldContainKey("Password");
     }
+
+    [Fact]
+    public async Task GivenNoAccountWithEmail_SignIn_ShouldReturnUserNotFound()
+    {
+        // Arrange
+        var client = testWebApplication.CreateClient();
+
+        var signInRequest = new SignInUserEndpoint.Request
+        {
+            Email = "unknown@t.pl",
+            Password = "password"
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync("users/sign-in", signInRequest);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.Content.ReadFromJsonAsync<string>()).ShouldBe("User not found");
+    }
+
+    [Fact]
+    public async Task GivenWrongPassword_SignIn_ShouldReturnInvalidPasswordWithoutCookie()
+    {
+        // Arrange
+        var client = testWebApplication.CreateClient();
+
+        await client.PostAsJsonAsync("/users", new RegisterUserEndpoint.Request
+        {
+            Email = "test@t.pl",
+            Password = "password"
+        });
+
+        var signInRequest = new SignInUserEndpoint.Request
+        {
+            Email = "test@t.pl",
+            Password = "wrongPassword"
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync("users/sign-in", signInRequest);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.Content.ReadFromJsonAsync<string>()).ShouldBe("Invalid password");
+        response.Headers.Contains("Set-Cookie").ShouldBeFalse();
+    }
 }

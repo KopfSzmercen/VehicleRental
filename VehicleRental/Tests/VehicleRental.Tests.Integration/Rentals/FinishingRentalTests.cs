@@ -206,6 +206,44 @@ public class FinishingRentalTests(TestWebApplication testWebApplication) : IDisp
         charge.IdempotencyKey.ShouldBe(rentalId);
     }
 
+    [Fact]
+    public async Task GivenUnknownRentalId_FinishRental_ShouldReturnNotFound()
+    {
+        // Arrange
+        var client = await testWebApplication.CreateClient().SignInAsUserAsync(testWebApplication);
+        var rentalId = Guid.NewGuid();
+
+        // Act
+        var response = await client.PutAsJsonAsync($"/rentals/{rentalId}/finish", new object());
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await response.Content.ReadFromJsonAsync<string>()).ShouldBe($"Rental with ID {rentalId} does not exist.");
+        testWebApplication.PaymentGateway.Charges.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task GivenRentalOfAnotherCustomer_FinishRental_ShouldReturnNotFoundAndKeepTheRentalActive()
+    {
+        // Arrange
+        var owner = await testWebApplication.CreateClient().SignInAsUserAsync(testWebApplication);
+        var otherCustomer = await testWebApplication.CreateClient().SignInAsAdminAsync(testWebApplication);
+        var vehicleId = await testWebApplication.SeedAvailableVehicleAsync();
+        var rentalId = await CreateTwoHourRentalAsync(owner, vehicleId);
+
+        // Act
+        var response = await otherCustomer.PutAsJsonAsync($"/rentals/{rentalId}/finish", new object());
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await response.Content.ReadFromJsonAsync<string>()).ShouldBe($"Rental with ID {rentalId} does not exist.");
+
+        var rental = await GetRentalAsync(rentalId);
+        rental.Status.ShouldBe(RentalStatus.Active);
+        rental.CurrentVehicleId.ShouldBe(vehicleId);
+        testWebApplication.PaymentGateway.Charges.ShouldBeEmpty();
+    }
+
     // A rental of exactly 2 hours, so its price is 20 USD.
     private static async Task<Guid> CreateTwoHourRentalAsync(HttpClient client, Guid vehicleId)
     {

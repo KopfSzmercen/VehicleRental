@@ -42,6 +42,36 @@ public class CreateVehicleTests(TestWebApplication testWebApplication) : IDispos
         vehicleId.ShouldNotBe(Guid.Empty);
     }
 
+    [Fact]
+    public async Task GivenRegistrationNumberAlreadyUsed_CreateVehicle_ShouldReturnBadRequest()
+    {
+        // Arrange
+        var client = await testWebApplication
+            .CreateClient()
+            .SignInAsAdminAsync(testWebApplication);
+
+        var createVehicleRequest = new CreateVehicleEndpoint.Request
+        {
+            Name = "Test Car",
+            RegistrationNumber = "TEST1234",
+            GeoLocalization = new CreateVehicleEndpoint.GeoLocalizationRequest
+            {
+                Latitude = 10,
+                Longitude = 10
+            }
+        };
+
+        (await client.PostAsJsonAsync("/vehicles", createVehicleRequest)).EnsureSuccessStatusCode();
+
+        // Act
+        var response = await client.PostAsJsonAsync("/vehicles", createVehicleRequest with { Name = "Other Car" });
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.Content.ReadFromJsonAsync<string>())
+            .ShouldBe("Vehicle with registration number TEST1234 already exists.");
+    }
+
     [Theory]
     [InlineData(100, 0)]
     [InlineData(-90.5, 0)]

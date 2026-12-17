@@ -32,7 +32,7 @@ public class TestWebApplication : WebApplicationFactory<Program>, IAsyncLifetime
 
     public async Task ResetDatabaseAsync()
     {
-        var postgresConnection = new NpgsqlConnection(_database.ConnectionString);
+        await using var postgresConnection = new NpgsqlConnection(_database.ConnectionString);
 
         await postgresConnection.OpenAsync();
 
