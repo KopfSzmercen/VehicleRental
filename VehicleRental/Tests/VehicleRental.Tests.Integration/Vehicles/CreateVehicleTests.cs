@@ -73,13 +73,15 @@ public class CreateVehicleTests(TestWebApplication testWebApplication) : IDispos
     }
 
     [Theory]
-    [InlineData(100, 0)]
-    [InlineData(-90.5, 0)]
-    [InlineData(0, 180.5)]
-    [InlineData(0, -200)]
+    [InlineData(100, 0, "GeoLocalization.Latitude", "Latitude must be between -90 and 90 degrees.")]
+    [InlineData(-90.5, 0, "GeoLocalization.Latitude", "Latitude must be between -90 and 90 degrees.")]
+    [InlineData(0, 180.5, "GeoLocalization.Longitude", "Longitude must be between -180 and 180 degrees.")]
+    [InlineData(0, -200, "GeoLocalization.Longitude", "Longitude must be between -180 and 180 degrees.")]
     public async Task GivenCoordinatesOutOfRange_CreateVehicle_ShouldReturnValidationProblem(
         double latitude,
-        double longitude)
+        double longitude,
+        string expectedErrorKey,
+        string expectedMessage)
     {
         // Arrange
         var client = await testWebApplication
@@ -104,7 +106,8 @@ public class CreateVehicleTests(TestWebApplication testWebApplication) : IDispos
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
         problem.ShouldNotBeNull();
-        problem.Errors.ShouldNotBeEmpty();
+        problem.Errors.Keys.ShouldBe([expectedErrorKey]);
+        problem.Errors[expectedErrorKey].ShouldBe([expectedMessage]);
     }
 
     [Fact]
@@ -133,8 +136,9 @@ public class CreateVehicleTests(TestWebApplication testWebApplication) : IDispos
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
         problem.ShouldNotBeNull();
-        problem.Errors.ShouldContainKey("Name");
-        problem.Errors.ShouldContainKey("RegistrationNumber");
+        problem.Errors.Keys.ShouldBe(["Name", "RegistrationNumber"], ignoreOrder: true);
+        problem.Errors["Name"].ShouldBe(["Name cannot be empty."]);
+        problem.Errors["RegistrationNumber"].ShouldBe(["Registration number cannot be empty."]);
     }
 
     [Fact]
@@ -154,16 +158,18 @@ public class CreateVehicleTests(TestWebApplication testWebApplication) : IDispos
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
         problem.ShouldNotBeNull();
-        problem.Errors.ShouldContainKey("GeoLocalization");
+        problem.Errors.Keys.ShouldBe(["GeoLocalization"]);
+        problem.Errors["GeoLocalization"].ShouldBe(["GeoLocalization is required."]);
     }
 
     [Theory]
-    [InlineData(201, 8, "Name")]
-    [InlineData(8, 51, "RegistrationNumber")]
+    [InlineData(201, 8, "Name", "Name cannot be longer than 200 characters.")]
+    [InlineData(8, 51, "RegistrationNumber", "Registration number cannot be longer than 50 characters.")]
     public async Task GivenNameOrRegistrationNumberTooLong_CreateVehicle_ShouldReturnValidationProblem(
         int nameLength,
         int registrationNumberLength,
-        string expectedErrorKey)
+        string expectedErrorKey,
+        string expectedMessage)
     {
         // Arrange
         var client = await testWebApplication
@@ -189,6 +195,7 @@ public class CreateVehicleTests(TestWebApplication testWebApplication) : IDispos
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
         problem.ShouldNotBeNull();
         problem.Errors.Keys.ShouldBe([expectedErrorKey]);
+        problem.Errors[expectedErrorKey].ShouldBe([expectedMessage]);
     }
 
     [Fact]

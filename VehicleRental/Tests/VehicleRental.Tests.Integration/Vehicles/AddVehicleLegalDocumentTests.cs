@@ -73,6 +73,7 @@ public class AddVehicleLegalDocumentTests(TestWebApplication testWebApplication)
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await response.Content.ReadFromJsonAsync<string>()).ShouldBe("Vehicle not found.");
     }
 
     [Fact]
@@ -98,8 +99,9 @@ public class AddVehicleLegalDocumentTests(TestWebApplication testWebApplication)
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
         problem.ShouldNotBeNull();
-        problem.Errors.ShouldContainKey("Name");
-        problem.Errors.ShouldContainKey("ValidTo");
+        problem.Errors.Keys.ShouldBe(["Name", "ValidTo"], ignoreOrder: true);
+        problem.Errors["Name"].ShouldBe(["Document name cannot be empty."]);
+        problem.Errors["ValidTo"].ShouldBe(["ValidTo date must be in the future."]);
     }
 
     [Fact]
@@ -126,6 +128,7 @@ public class AddVehicleLegalDocumentTests(TestWebApplication testWebApplication)
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
         problem.ShouldNotBeNull();
         problem.Errors.Keys.ShouldBe(["Name"]);
+        problem.Errors["Name"].ShouldBe(["Document name cannot be longer than 200 characters."]);
     }
 
     [Fact]

@@ -147,7 +147,8 @@ public class CreatingReservationTests(TestWebApplication testWebApplication) : I
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
         problem.ShouldNotBeNull();
-        problem.Errors.ShouldContainKey("DurationInSeconds");
+        problem.Errors.Keys.ShouldBe(["DurationInSeconds"]);
+        problem.Errors["DurationInSeconds"].ShouldBe(["Duration must be between 60 and 86400 seconds."]);
     }
 
     [Theory]

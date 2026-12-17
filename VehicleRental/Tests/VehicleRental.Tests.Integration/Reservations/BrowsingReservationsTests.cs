@@ -288,12 +288,14 @@ public class BrowsingReservationsTests(TestWebApplication testWebApplication) : 
     }
 
     [Theory]
-    [InlineData(0, 10)]
-    [InlineData(1, 0)]
-    [InlineData(-1, 10)]
+    [InlineData(0, 10, "PageNumber", "Page number must be greater than 0.")]
+    [InlineData(1, 0, "PageSize", "Page size must be greater than 0.")]
+    [InlineData(-1, 10, "PageNumber", "Page number must be greater than 0.")]
     public async Task GivenPageNumberOrPageSizeBelowOne_BrowseReservations_ShouldReturnValidationProblem(
         int pageNumber,
-        int pageSize)
+        int pageSize,
+        string expectedErrorKey,
+        string expectedMessage)
     {
         // Arrange
         var client = await testWebApplication
@@ -307,6 +309,7 @@ public class BrowsingReservationsTests(TestWebApplication testWebApplication) : 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
         problem.ShouldNotBeNull();
-        problem.Errors.ShouldNotBeEmpty();
+        problem.Errors.Keys.ShouldBe([expectedErrorKey]);
+        problem.Errors[expectedErrorKey].ShouldBe([expectedMessage]);
     }
 }

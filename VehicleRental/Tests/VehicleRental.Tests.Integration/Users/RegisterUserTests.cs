@@ -50,6 +50,8 @@ public class RegisterUserTests(TestWebApplication testWebApplication) : IDisposa
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.Content.ReadFromJsonAsync<string>())
+            .ShouldBe("Username 'email@t.pl' is already taken.");
     }
 
     [Fact]
@@ -70,6 +72,7 @@ public class RegisterUserTests(TestWebApplication testWebApplication) : IDisposa
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
         problem.ShouldNotBeNull();
         problem.Errors.Keys.ShouldBe(["Email"]);
+        problem.Errors["Email"].ShouldBe(["Email cannot be longer than 256 characters."]);
     }
 
     [Fact]
