@@ -59,6 +59,9 @@ public class TestWebApplication : WebApplicationFactory<Program>, IAsyncLifetime
             _database.ConnectionString
         );
 
+        builder.UseSetting("Admin:Email", "");
+        builder.UseSetting("Admin:Password", "");
+
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IPaymentGateway>();

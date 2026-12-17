@@ -14,6 +14,9 @@ public static class UsersModule
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<AdminAccountOptions>()
+            .BindConfiguration(AdminAccountOptions.SectionName);
+
         services.AddValidatorsFromAssembly(typeof(UsersModule).Assembly, includeInternalTypes: true);
 
         services.AddAuth();

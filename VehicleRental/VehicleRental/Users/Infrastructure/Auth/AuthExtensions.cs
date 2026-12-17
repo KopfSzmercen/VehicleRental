@@ -95,6 +95,7 @@ internal static class AuthExtensions
             .AddDefaultTokenProviders();
 
         services.AddHostedService<UserRolesInitializer>();
+        services.AddHostedService<AdminAccountInitializer>();
 
         services.AddDataProtection()
             .PersistKeysToDbContext<AppDbContext>();
