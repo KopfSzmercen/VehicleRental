@@ -49,7 +49,8 @@ internal class RegisterUserEndpoint : IEndpoint
             RuleFor(x => x.Email)
                 .NotEmpty()
                 .EmailAddress()
-                .MaximumLength(256);
+                .MaximumLength(256)
+                .WithMessage("Email cannot be longer than 256 characters.");
 
             RuleFor(x => x.Password)
                 .NotEmpty();
