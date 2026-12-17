@@ -82,11 +82,15 @@ internal class CreateVehicleEndpoint : IEndpoint
         {
             RuleFor(x => x.Name)
                 .NotEmpty()
-                .WithMessage("Name cannot be empty.");
+                .WithMessage("Name cannot be empty.")
+                .MaximumLength(200)
+                .WithMessage("Name cannot be longer than 200 characters.");
 
             RuleFor(x => x.RegistrationNumber)
                 .NotEmpty()
-                .WithMessage("Registration number cannot be empty.");
+                .WithMessage("Registration number cannot be empty.")
+                .MaximumLength(50)
+                .WithMessage("Registration number cannot be longer than 50 characters.");
 
             RuleFor(x => x.GeoLocalization)
                 .NotNull()

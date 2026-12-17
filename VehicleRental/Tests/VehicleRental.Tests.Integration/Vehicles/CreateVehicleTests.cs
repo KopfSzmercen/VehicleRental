@@ -126,4 +126,64 @@ public class CreateVehicleTests(TestWebApplication testWebApplication) : IDispos
         problem.ShouldNotBeNull();
         problem.Errors.ShouldContainKey("GeoLocalization");
     }
+
+    [Theory]
+    [InlineData(201, 8, "Name")]
+    [InlineData(8, 51, "RegistrationNumber")]
+    public async Task GivenNameOrRegistrationNumberTooLong_CreateVehicle_ShouldReturnValidationProblem(
+        int nameLength,
+        int registrationNumberLength,
+        string expectedErrorKey)
+    {
+        // Arrange
+        var client = await testWebApplication
+            .CreateClient()
+            .SignInAsAdminAsync(testWebApplication);
+
+        var createVehicleRequest = new CreateVehicleEndpoint.Request
+        {
+            Name = new string('N', nameLength),
+            RegistrationNumber = new string('R', registrationNumberLength),
+            GeoLocalization = new CreateVehicleEndpoint.GeoLocalizationRequest
+            {
+                Latitude = 10,
+                Longitude = 10
+            }
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/vehicles", createVehicleRequest);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        problem.ShouldNotBeNull();
+        problem.Errors.Keys.ShouldBe([expectedErrorKey]);
+    }
+
+    [Fact]
+    public async Task GivenNameAndRegistrationNumberOfMaximumLength_CreateVehicle_ShouldSucceed()
+    {
+        // Arrange
+        var client = await testWebApplication
+            .CreateClient()
+            .SignInAsAdminAsync(testWebApplication);
+
+        var createVehicleRequest = new CreateVehicleEndpoint.Request
+        {
+            Name = new string('N', 200),
+            RegistrationNumber = new string('R', 50),
+            GeoLocalization = new CreateVehicleEndpoint.GeoLocalizationRequest
+            {
+                Latitude = 10,
+                Longitude = 10
+            }
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/vehicles", createVehicleRequest);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
 }

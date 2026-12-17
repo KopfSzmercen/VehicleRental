@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
 using Shouldly;
 using VehicleRental.Users.Endpoints;
 
@@ -49,5 +50,42 @@ public class RegisterUserTests(TestWebApplication testWebApplication) : IDisposa
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task GivenEmailLongerThan256Characters_RegisterUser_ShouldReturnValidationProblem()
+    {
+        // Arrange
+        var registerUserRequest = new RegisterUserEndpoint.Request
+        {
+            Email = new string('a', 252) + "@t.pl",
+            Password = "password"
+        };
+
+        // Act
+        var response = await _client.PostAsJsonAsync("/users", registerUserRequest);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        problem.ShouldNotBeNull();
+        problem.Errors.Keys.ShouldBe(["Email"]);
+    }
+
+    [Fact]
+    public async Task GivenEmailOf256Characters_RegisterUser_ShouldSucceed()
+    {
+        // Arrange
+        var registerUserRequest = new RegisterUserEndpoint.Request
+        {
+            Email = new string('a', 251) + "@t.pl",
+            Password = "password"
+        };
+
+        // Act
+        var response = await _client.PostAsJsonAsync("/users", registerUserRequest);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 }
