@@ -312,4 +312,24 @@ public class BrowsingReservationsTests(TestWebApplication testWebApplication) : 
         problem.Errors.Keys.ShouldBe([expectedErrorKey]);
         problem.Errors[expectedErrorKey].ShouldBe([expectedMessage]);
     }
+
+    [Fact]
+    public async Task GivenPagingParametersOmitted_BrowseReservations_ShouldUseFirstPageOfTen()
+    {
+        // Arrange
+        var client = await testWebApplication
+            .CreateClient()
+            .SignInAsAdminAsync(testWebApplication);
+
+        // Act
+        var response = await client.GetAsync("/reservations");
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var page = await response.Content
+            .ReadFromJsonAsync<PaginatedEntity<BrowseReservationsEndpoint.BrowseReservationItemResponse>>();
+        page.ShouldNotBeNull();
+        page.PageNumber.ShouldBe(1);
+        page.PageSize.ShouldBe(10);
+    }
 }

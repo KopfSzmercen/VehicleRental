@@ -350,4 +350,24 @@ public class BrowsingRentalsTests(TestWebApplication testWebApplication) : IDisp
         problem.Errors.Keys.ShouldBe([expectedErrorKey]);
         problem.Errors[expectedErrorKey].ShouldBe([expectedMessage]);
     }
+
+    [Fact]
+    public async Task GivenPagingParametersOmitted_BrowseRentals_ShouldUseFirstPageOfTen()
+    {
+        // Arrange
+        var client = await testWebApplication
+            .CreateClient()
+            .SignInAsAdminAsync(testWebApplication);
+
+        // Act
+        var response = await client.GetAsync("/rentals");
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var page = await response.Content
+            .ReadFromJsonAsync<PaginatedEntity<BrowseRentalsEndpoint.BrowseRentalItemResponse>>();
+        page.ShouldNotBeNull();
+        page.PageNumber.ShouldBe(1);
+        page.PageSize.ShouldBe(10);
+    }
 }
