@@ -208,6 +208,75 @@ public class CreatingReservationTests(TestWebApplication testWebApplication) : I
     }
 
     [Fact]
+    public async Task GivenStartDateMoreThanSevenDaysAhead_CreateReservation_ShouldReturnValidationProblem()
+    {
+        // Arrange
+        var client = await testWebApplication.CreateClient().SignInAsUserAsync(testWebApplication);
+        var vehicleId = await testWebApplication.SeedAvailableVehicleAsync();
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            "/reservations",
+            ValidRequestFor(vehicleId) with { StartDate = DateTimeOffset.UtcNow.AddDays(7).AddMinutes(5) });
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        problem.ShouldNotBeNull();
+        problem.Errors.Keys.ShouldBe(["StartDate"]);
+        problem.Errors["StartDate"].ShouldBe(["Start date must be at most 7 days in the future."]);
+    }
+
+    [Fact]
+    public async Task GivenStartDateAtEndOfCalendar_CreateReservation_ShouldReturnValidationProblemAndNotSaveReservation()
+    {
+        // Arrange
+        var client = await testWebApplication.CreateClient().SignInAsUserAsync(testWebApplication);
+        var vehicleId = await testWebApplication.SeedAvailableVehicleAsync();
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            "/reservations",
+            ValidRequestFor(vehicleId) with
+            {
+                StartDate = new DateTimeOffset(9999, 12, 31, 23, 0, 0, TimeSpan.Zero),
+                DurationInSeconds = 86400
+            });
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        problem.ShouldNotBeNull();
+        problem.Errors.Keys.ShouldBe(["StartDate"]);
+        problem.Errors["StartDate"].ShouldBe(["Start date must be at most 7 days in the future."]);
+
+        using var assertScope = testWebApplication.Services.CreateScope();
+        var dbContext = assertScope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        (await dbContext.Set<Reservation>().CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task GivenStartDateJustUnderSevenDaysAhead_CreateReservation_ShouldSucceed()
+    {
+        // Arrange
+        var client = await testWebApplication.CreateClient().SignInAsUserAsync(testWebApplication);
+        var vehicleId = await testWebApplication.SeedAvailableVehicleAsync();
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            "/reservations",
+            ValidRequestFor(vehicleId) with
+            {
+                StartDate = DateTimeOffset.UtcNow.AddDays(7).AddMinutes(-5),
+                DurationInSeconds = 86400
+            });
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task GivenVehicleNotRegisteredForRentals_CreateReservation_ShouldReturnBadRequest()
     {
         // Arrange

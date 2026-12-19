@@ -278,6 +278,75 @@ public class CreatingRentalTests(TestWebApplication testWebApplication) : IDispo
     }
 
     [Fact]
+    public async Task GivenStartDateMoreThanSevenDaysAhead_CreateRental_ShouldReturnValidationProblem()
+    {
+        // Arrange
+        var client = await testWebApplication.CreateClient().SignInAsUserAsync(testWebApplication);
+        var vehicleId = await testWebApplication.SeedAvailableVehicleAsync();
+        var startDate = DateTimeOffset.UtcNow.AddDays(7).AddMinutes(5);
+
+        // Act
+        var response = await client.PostAsJsonAsync("/rentals", new CreateRentalEndpoint.Request
+        {
+            VehicleId = vehicleId,
+            StartDate = startDate,
+            EndDate = startDate.AddHours(1)
+        });
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        problem.ShouldNotBeNull();
+        problem.Errors.Keys.ShouldBe(["StartDate"]);
+        problem.Errors["StartDate"].ShouldBe(["Start date must be at most 7 days in the future."]);
+    }
+
+    [Fact]
+    public async Task GivenStartDateAtEndOfCalendar_CreateRental_ShouldReturnValidationProblemAndNotSaveRental()
+    {
+        // Arrange
+        var client = await testWebApplication.CreateClient().SignInAsUserAsync(testWebApplication);
+        var vehicleId = await testWebApplication.SeedAvailableVehicleAsync();
+        var startDate = new DateTimeOffset(9999, 12, 31, 0, 0, 0, TimeSpan.Zero);
+
+        // Act
+        var response = await client.PostAsJsonAsync("/rentals", new CreateRentalEndpoint.Request
+        {
+            VehicleId = vehicleId,
+            StartDate = startDate,
+            EndDate = startDate.AddHours(1)
+        });
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        problem.ShouldNotBeNull();
+        problem.Errors.Keys.ShouldBe(["StartDate"]);
+        problem.Errors["StartDate"].ShouldBe(["Start date must be at most 7 days in the future."]);
+        (await LoadRentalsVehicleAsync(vehicleId)).Rental.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task GivenStartDateJustUnderSevenDaysAhead_CreateRental_ShouldSucceed()
+    {
+        // Arrange
+        var client = await testWebApplication.CreateClient().SignInAsUserAsync(testWebApplication);
+        var vehicleId = await testWebApplication.SeedAvailableVehicleAsync();
+        var startDate = DateTimeOffset.UtcNow.AddDays(7).AddMinutes(-5);
+
+        // Act
+        var response = await client.PostAsJsonAsync("/rentals", new CreateRentalEndpoint.Request
+        {
+            VehicleId = vehicleId,
+            StartDate = startDate,
+            EndDate = startDate.AddHours(1)
+        });
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task GivenVehicleNotRegisteredForRentals_CreateRental_ShouldReturnBadRequest()
     {
         // Arrange
