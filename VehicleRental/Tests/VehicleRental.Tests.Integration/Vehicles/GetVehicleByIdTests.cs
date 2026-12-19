@@ -44,4 +44,20 @@ public class GetVehicleByIdTests(TestWebApplication testWebApplication) : IDispo
         var vehicleDto = await getResponse.Content.ReadFromJsonAsync<GetVehicleEndpoint.VehicleDto>();
         vehicleDto.ShouldNotBeNull();
     }
+
+    [Fact]
+    public async Task GivenVehicleDoesNotExist_GetVehicleById_ShouldReturnNotFound()
+    {
+        // Arrange
+        var client = await testWebApplication
+            .CreateClient()
+            .SignInAsUserAsync(testWebApplication);
+
+        // Act
+        var getResponse = await client.GetAsync($"{VehiclesEndpointsExtensions.BaseUrl}/{Guid.NewGuid()}");
+
+        // Assert
+        getResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await getResponse.Content.ReadFromJsonAsync<string>()).ShouldBe("Vehicle not found.");
+    }
 }

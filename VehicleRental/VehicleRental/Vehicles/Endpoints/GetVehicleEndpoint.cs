@@ -16,7 +16,7 @@ internal sealed class GetVehicleEndpoint : IEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Ok<VehicleDto>> Handle(
+    private static async Task<Results<Ok<VehicleDto>, NotFound<string>>> Handle(
         Guid id,
         [FromServices] AppReadDbContext dbContext
     )
@@ -40,6 +40,8 @@ internal sealed class GetVehicleEndpoint : IEndpoint
                     : null
             })
             .FirstOrDefaultAsync();
+
+        if (vehicle is null) return TypedResults.NotFound("Vehicle not found.");
 
         return TypedResults.Ok(vehicle);
     }

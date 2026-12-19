@@ -11,10 +11,6 @@ internal sealed class AppReadDbContext(DbContextOptions<AppReadDbContext> option
 {
     public DbSet<VehicleReadModel> Vehicles { get; set; } = null!;
 
-    public DbSet<VehicleLegalDocumentReadModel> VehicleLegalDocuments { get; set; } = null!;
-
-    public DbSet<VehicleFailureReadModel> VehicleFailures { get; set; } = null!;
-
     public DbSet<RentalReadModel> Rentals { get; set; } = null!;
 
     public DbSet<ReservationReadModel> Reservations { get; set; } = null!;

@@ -1,4 +1,3 @@
-using FluentValidation;
 using VehicleRental.Vehicles.Domain.Vehicles;
 using VehicleRental.Vehicles.Endpoints;
 using VehicleRental.Vehicles.Infrastructure;
@@ -11,8 +10,6 @@ public static class VehiclesModule
     {
         services.AddScoped<IVehicleRepository, VehiclesRepository>();
         services.AddScoped<IVehiclesModuleApi, VehiclesModuleApi>();
-
-        services.AddValidatorsFromAssemblyContaining<CreateVehicleEndpoint.RequestValidator>(ServiceLifetime.Singleton);
 
         return services;
     }

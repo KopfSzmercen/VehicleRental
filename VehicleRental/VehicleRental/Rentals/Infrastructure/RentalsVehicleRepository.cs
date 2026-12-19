@@ -25,12 +25,6 @@ internal sealed class RentalsVehicleRepository(AppDbContext dbContext) : IRental
         return Task.CompletedTask;
     }
 
-    public Task DeleteAsync(RentalsVehicle rentalsVehicle, CancellationToken cancellationToken = default)
-    {
-        dbContext.RentalVehicles.Remove(rentalsVehicle);
-        return Task.CompletedTask;
-    }
-
     public async Task<RentalsVehicle?> GetByRentalIdAsync(Guid rentalId, CancellationToken cancellationToken = default)
     {
         return await dbContext.RentalVehicles

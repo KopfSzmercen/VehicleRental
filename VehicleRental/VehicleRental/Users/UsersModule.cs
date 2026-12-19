@@ -1,4 +1,3 @@
-using FluentValidation;
 using VehicleRental.Users.Endpoints;
 using VehicleRental.Users.Infrastructure.Auth;
 using VehicleRental.Users.Infrastructure.Tokens;
@@ -14,7 +13,8 @@ public static class UsersModule
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        services.AddValidatorsFromAssembly(typeof(UsersModule).Assembly, includeInternalTypes: true);
+        services.AddOptions<AdminAccountOptions>()
+            .BindConfiguration(AdminAccountOptions.SectionName);
 
         services.AddAuth();
 

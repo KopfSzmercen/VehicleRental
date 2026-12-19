@@ -17,7 +17,7 @@ internal class CreateVehicleEndpoint : IEndpoint
     {
         app.MapPost("", Handle)
             .RequireAuthorization(policy => policy.RequireRole(UserRole.Admin))
-            .WithRequestValidation<RequestValidator>()
+            .WithRequestValidation<Request>()
             .WithSummary("Creates a new vehicle (Admin only)");
     }
 
@@ -82,19 +82,30 @@ internal class CreateVehicleEndpoint : IEndpoint
         {
             RuleFor(x => x.Name)
                 .NotEmpty()
-                .WithMessage("Name cannot be empty.");
+                .WithMessage("Name cannot be empty.")
+                .MaximumLength(200)
+                .WithMessage("Name cannot be longer than 200 characters.");
 
             RuleFor(x => x.RegistrationNumber)
                 .NotEmpty()
-                .WithMessage("Registration number cannot be empty.");
+                .WithMessage("Registration number cannot be empty.")
+                .MaximumLength(50)
+                .WithMessage("Registration number cannot be longer than 50 characters.");
 
-            RuleFor(x => x.GeoLocalization.Latitude)
-                .InclusiveBetween(-90, 90)
-                .WithMessage("Latitude must be between -90 and 90 degrees.");
+            RuleFor(x => x.GeoLocalization)
+                .NotNull()
+                .WithMessage("GeoLocalization is required.");
 
-            RuleFor(x => x.GeoLocalization.Longitude)
-                .InclusiveBetween(-180, 180)
-                .WithMessage("Longitude must be between -180 and 180 degrees.");
+            When(x => x.GeoLocalization is not null, () =>
+            {
+                RuleFor(x => x.GeoLocalization.Latitude)
+                    .InclusiveBetween(-90, 90)
+                    .WithMessage("Latitude must be between -90 and 90 degrees.");
+
+                RuleFor(x => x.GeoLocalization.Longitude)
+                    .InclusiveBetween(-180, 180)
+                    .WithMessage("Longitude must be between -180 and 180 degrees.");
+            });
         }
     }
 }

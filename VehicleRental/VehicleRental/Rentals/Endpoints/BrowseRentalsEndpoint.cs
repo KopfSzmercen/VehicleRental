@@ -17,7 +17,8 @@ public sealed class BrowseRentalsEndpoint : IEndpoint
         app.MapGet("", Handle)
             .WithSummary("Browse rentals")
             .RequireAuthorization()
-            .WithRequestValidation<Request>();
+            .WithRequestValidation<Request>()
+            .WithRequestValidation<PaginationQuery>();
     }
 
     private static async Task<Results<

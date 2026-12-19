@@ -13,7 +13,8 @@ internal sealed class BrowseVehiclesEndpoint : IEndpoint
     {
         app.MapGet("", Handle)
             .WithSummary("Browse all vehicles")
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .WithRequestValidation<PaginationQuery>();
     }
 
     private static async Task<Ok<IPaginatedEntity<BrowseVehiclesItemDto>>> Handle(

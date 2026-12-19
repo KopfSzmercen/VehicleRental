@@ -4,9 +4,9 @@ using VehicleRental.Users.Domain;
 
 namespace VehicleRental.Users.Infrastructure.Auth;
 
-public sealed class UserRolesInitializer(IServiceScopeFactory serviceScopeFactory) : BackgroundService
+public sealed class UserRolesInitializer(IServiceScopeFactory serviceScopeFactory) : IHostedService
 {
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    public async Task StartAsync(CancellationToken cancellationToken)
     {
         await using var scope = serviceScopeFactory.CreateAsyncScope();
 
@@ -18,9 +18,14 @@ public sealed class UserRolesInitializer(IServiceScopeFactory serviceScopeFactor
 
 
         var allRoles
-            = await roleManager.Roles.ToListAsync(stoppingToken);
+            = await roleManager.Roles.ToListAsync(cancellationToken);
 
         foreach (var role in allRoles.Where(role => !UserRole.AvailableRoles.Contains(role.Name)))
             await roleManager.DeleteAsync(role);
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
     }
 }

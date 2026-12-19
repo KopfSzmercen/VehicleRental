@@ -32,17 +32,20 @@ internal sealed class CancelReservationEndpoint : IEndpoint
 
         var rentalVehicle = await rentalsVehicleRepository.GetByReservationIdAsync(reservationId, cancellationToken);
 
-        if (rentalVehicle is not null && rentalVehicle.ExpireReservationIfDue(now))
+        if (rentalVehicle?.Reservation is null)
+            return notFound;
+
+        if (rentalVehicle.ExpireReservationIfDue(now))
         {
             await rentalsVehicleRepository.UpdateAsync(rentalVehicle, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
             return notFound;
         }
 
-        if (rentalVehicle?.Reservation is null || rentalVehicle.Reservation.UserId != userId)
+        if (rentalVehicle.Reservation.UserId != userId)
             return notFound;
 
-        rentalVehicle.CancelReservation(reservationId, userId, now);
+        rentalVehicle.CancelReservation(now);
 
         await rentalsVehicleRepository.UpdateAsync(rentalVehicle, cancellationToken);
 

@@ -88,7 +88,9 @@ internal sealed class CreateRentalEndpoint : IEndpoint
                 .NotEmpty()
                 .WithMessage("Start date is required.")
                 .Must(date => date > DateTimeOffset.UtcNow)
-                .WithMessage("Start date must be in the future.");
+                .WithMessage("Start date must be in the future.")
+                .Must(date => date <= DateTimeOffset.UtcNow.AddDays(StartDateLimit.MaxDaysAhead))
+                .WithMessage(StartDateLimit.Message);
 
             RuleFor(x => x.EndDate)
                 .NotEmpty()

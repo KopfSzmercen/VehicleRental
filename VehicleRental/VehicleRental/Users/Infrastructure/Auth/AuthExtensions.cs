@@ -89,11 +89,13 @@ internal static class AuthExtensions
         services
             .AddIdentityCore<User>()
             .AddRoles<UserRole>()
+            .AddClaimsPrincipalFactory<UserIdClaimsPrincipalFactory>()
             .AddEntityFrameworkStores<AppDbContext>()
             .AddSignInManager<SignInManager<User>>()
             .AddDefaultTokenProviders();
 
         services.AddHostedService<UserRolesInitializer>();
+        services.AddHostedService<AdminAccountInitializer>();
 
         services.AddDataProtection()
             .PersistKeysToDbContext<AppDbContext>();

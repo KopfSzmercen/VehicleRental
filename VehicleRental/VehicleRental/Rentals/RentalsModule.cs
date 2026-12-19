@@ -1,4 +1,3 @@
-using FluentValidation;
 using VehicleRental.Common.Messaging;
 using VehicleRental.IntegrationEvents;
 using VehicleRental.Rentals.Endpoints;
@@ -12,7 +11,6 @@ internal static class RentalsModule
 {
     public static IServiceCollection AddRentalsModule(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddValidatorsFromAssembly(typeof(RentalsModule).Assembly, includeInternalTypes: true);
         services.AddRentalsModuleInfrastructure(configuration);
 
         services

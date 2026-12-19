@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -241,6 +242,74 @@ public class BrowsingRentalsTests(TestWebApplication testWebApplication) : IDisp
         json.ShouldContain("\"paymentStatus\":\"Unpaid\"");
     }
 
+    [Fact]
+    public async Task GivenUserFiltersByVehicles_BrowseRentals_ShouldReturnOwnRentalsOfThoseVehiclesAndIgnoreUsersFilter()
+    {
+        // Arrange
+        var (user, _, vehicleA, _, _) = await RentThreeVehiclesAsync();
+        var adminId = await testWebApplication.GetUserIdAsync("admin@admin.com");
+
+        // Act
+        var items = await BrowseAsync(user, $"VehiclesIds={vehicleA}&UsersIds={adminId}");
+
+        // Assert
+        var item = items.ShouldHaveSingleItem();
+        item.VehicleId.ShouldBe(vehicleA);
+        item.UserId.ShouldBe(await testWebApplication.GetUserIdAsync("user@t.pl"));
+    }
+
+    [Fact]
+    public async Task GivenAdminFiltersByUsersOrVehicles_BrowseRentals_ShouldNarrowTheResults()
+    {
+        // Arrange
+        var (_, admin, vehicleA, vehicleB, vehicleC) = await RentThreeVehiclesAsync();
+        var userId = await testWebApplication.GetUserIdAsync("user@t.pl");
+
+        // Act
+        var byUser = await BrowseAsync(admin, $"UsersIds={userId}");
+        var byVehicle = await BrowseAsync(admin, $"VehiclesIds={vehicleC}");
+        var byUserAndVehicle = await BrowseAsync(admin, $"UsersIds={userId}&VehiclesIds={vehicleB}&VehiclesIds={vehicleC}");
+
+        // Assert
+        byUser.Select(i => i.VehicleId).ShouldBe([vehicleA, vehicleB], ignoreOrder: true);
+        byUser.ShouldAllBe(i => i.UserId == userId);
+
+        byVehicle.ShouldHaveSingleItem().UserId.ShouldNotBe(userId);
+
+        byUserAndVehicle.ShouldHaveSingleItem().VehicleId.ShouldBe(vehicleB);
+    }
+
+    // The user ("user@t.pl") rents vehicles A and B, the administrator ("admin@admin.com") rents vehicle C.
+    private async Task<(HttpClient User, HttpClient Admin, Guid VehicleA, Guid VehicleB, Guid VehicleC)>
+        RentThreeVehiclesAsync()
+    {
+        var user = await testWebApplication.CreateClient().SignInAsUserAsync(testWebApplication);
+        var admin = await testWebApplication.CreateClient().SignInAsAdminAsync(testWebApplication);
+
+        var vehicleA = await testWebApplication.SeedAvailableVehicleAsync();
+        var vehicleB = await testWebApplication.SeedAvailableVehicleAsync();
+        var vehicleC = await testWebApplication.SeedAvailableVehicleAsync();
+
+        await CreateRentalAsync(user, vehicleA);
+        await CreateRentalAsync(user, vehicleB);
+        await CreateRentalAsync(admin, vehicleC);
+
+        return (user, admin, vehicleA, vehicleB, vehicleC);
+    }
+
+    private static async Task<List<BrowseRentalsEndpoint.BrowseRentalItemResponse>> BrowseAsync(
+        HttpClient client,
+        string filters)
+    {
+        var response = await client.GetAsync($"/rentals?PageNumber=1&PageSize=10&{filters}");
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var result = await response.Content
+            .ReadFromJsonAsync<PaginatedEntity<BrowseRentalsEndpoint.BrowseRentalItemResponse>>();
+
+        return result!.Items.ToList();
+    }
+
     private static async Task<Guid> CreateRentalAsync(HttpClient client, Guid vehicleId)
     {
         var startDate = DateTimeOffset.UtcNow.AddMinutes(3);
@@ -254,5 +323,51 @@ public class BrowsingRentalsTests(TestWebApplication testWebApplication) : IDisp
         response.EnsureSuccessStatusCode();
 
         return await response.Content.ReadFromJsonAsync<Guid>();
+    }
+
+    [Theory]
+    [InlineData(0, 10, "PageNumber", "Page number must be greater than 0.")]
+    [InlineData(1, 0, "PageSize", "Page size must be greater than 0.")]
+    [InlineData(-1, 10, "PageNumber", "Page number must be greater than 0.")]
+    public async Task GivenPageNumberOrPageSizeBelowOne_BrowseRentals_ShouldReturnValidationProblem(
+        int pageNumber,
+        int pageSize,
+        string expectedErrorKey,
+        string expectedMessage)
+    {
+        // Arrange
+        var client = await testWebApplication
+            .CreateClient()
+            .SignInAsAdminAsync(testWebApplication);
+
+        // Act
+        var response = await client.GetAsync($"/rentals?PageNumber={pageNumber}&PageSize={pageSize}");
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        problem.ShouldNotBeNull();
+        problem.Errors.Keys.ShouldBe([expectedErrorKey]);
+        problem.Errors[expectedErrorKey].ShouldBe([expectedMessage]);
+    }
+
+    [Fact]
+    public async Task GivenPagingParametersOmitted_BrowseRentals_ShouldUseFirstPageOfTen()
+    {
+        // Arrange
+        var client = await testWebApplication
+            .CreateClient()
+            .SignInAsAdminAsync(testWebApplication);
+
+        // Act
+        var response = await client.GetAsync("/rentals");
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var page = await response.Content
+            .ReadFromJsonAsync<PaginatedEntity<BrowseRentalsEndpoint.BrowseRentalItemResponse>>();
+        page.ShouldNotBeNull();
+        page.PageNumber.ShouldBe(1);
+        page.PageSize.ShouldBe(10);
     }
 }

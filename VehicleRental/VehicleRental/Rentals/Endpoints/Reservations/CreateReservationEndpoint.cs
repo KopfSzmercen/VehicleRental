@@ -75,10 +75,12 @@ public sealed class CreateReservationEndpoint : IEndpoint
             RuleFor(x => x.StartDate)
                 .NotEmpty().WithMessage("Start date is required.")
                 .Must(startDate => startDate > DateTimeOffset.UtcNow)
-                .WithMessage("Start date must be in the future.");
+                .WithMessage("Start date must be in the future.")
+                .Must(startDate => startDate <= DateTimeOffset.UtcNow.AddDays(StartDateLimit.MaxDaysAhead))
+                .WithMessage(StartDateLimit.Message);
 
             RuleFor(x => x.DurationInSeconds)
-                .GreaterThan(0).WithMessage("Duration must be greater than 0 seconds.");
+                .InclusiveBetween(60, 86400).WithMessage("Duration must be between 60 and 86400 seconds.");
         }
     }
 

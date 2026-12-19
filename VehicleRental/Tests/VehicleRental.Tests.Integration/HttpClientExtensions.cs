@@ -1,5 +1,4 @@
 using System.Net.Http.Headers;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using VehicleRental.Users.Domain;
@@ -23,14 +22,9 @@ internal static class HttpClientExtensions
 
         var createdUser = await userManager.FindByEmailAsync("admin@admin.com");
 
-        await userManager.AddClaimsAsync(user, [
-            new Claim("UserId", createdUser!.Id.ToString()),
-            new Claim("SendEmails", true.ToString())
-        ]);
-
         var tokensManager = scope.ServiceProvider.GetRequiredService<ITokensManager>();
 
-        var token = tokensManager.CreateToken(createdUser.Id, [UserRole.Admin], []);
+        var token = tokensManager.CreateToken(createdUser!.Id, [UserRole.Admin]);
 
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
 
@@ -51,13 +45,8 @@ internal static class HttpClientExtensions
 
         var createdUser = await userManager.FindByEmailAsync("user@t.pl");
 
-        await userManager.AddClaimsAsync(user, [
-            new Claim("UserId", createdUser!.Id.ToString()),
-            new Claim("SendEmails", true.ToString())
-        ]);
-
         var tokensManager = scope.ServiceProvider.GetRequiredService<ITokensManager>();
-        var token = tokensManager.CreateToken(createdUser.Id, [UserRole.User], []);
+        var token = tokensManager.CreateToken(createdUser!.Id, [UserRole.User]);
 
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
         return client;

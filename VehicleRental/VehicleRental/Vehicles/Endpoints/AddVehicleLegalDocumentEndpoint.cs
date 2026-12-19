@@ -14,7 +14,7 @@ internal class AddVehicleLegalDocumentEndpoint : IEndpoint
     {
         app.MapPost("{vehicleId:guid}/legal-documents", Handle)
             .RequireAuthorization(policy => policy.RequireRole(UserRole.Admin))
-            .WithRequestValidation<RequestValidator>()
+            .WithRequestValidation<Request>()
             .WithSummary("Adds a legal document to a vehicle (Admin only)");
     }
 
@@ -57,10 +57,12 @@ internal class AddVehicleLegalDocumentEndpoint : IEndpoint
         {
             RuleFor(x => x.Name)
                 .NotEmpty()
-                .WithMessage("Document name cannot be empty.");
+                .WithMessage("Document name cannot be empty.")
+                .MaximumLength(200)
+                .WithMessage("Document name cannot be longer than 200 characters.");
 
             RuleFor(x => x.ValidTo)
-                .GreaterThan(DateTimeOffset.UtcNow)
+                .Must(validTo => validTo > DateTimeOffset.UtcNow)
                 .WithMessage("ValidTo date must be in the future.");
         }
     }

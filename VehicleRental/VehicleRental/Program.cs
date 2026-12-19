@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using FluentValidation;
 using VehicleRental.Common;
 using VehicleRental.Common.ErrorHandling;
 using VehicleRental.Common.Messaging;
@@ -29,6 +30,7 @@ builder.Services.AddOpenApi("v1", options =>
 builder.Services.AddErrorHandling();
 builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddValidatorsFromAssembly(typeof(Program).Assembly, includeInternalTypes: true);
 
 builder.Services.AddUsersModule(builder.Configuration);
 builder.Services.AddVehiclesModule(builder.Configuration);

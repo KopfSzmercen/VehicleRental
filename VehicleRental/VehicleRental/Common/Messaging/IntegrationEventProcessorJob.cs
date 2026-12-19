@@ -23,8 +23,6 @@ internal class IntegrationEventProcessorJob(
 
                 foreach (var handler in handlers)
                 {
-                    await using var handlerScope = serviceScopeFactory.CreateAsyncScope();
-
                     var handleMethod =
                         handlerServiceType.GetMethod(nameof(IIntegrationEventHandler<IIntegrationEvent>.HandleAsync));
                     if (handleMethod is null)

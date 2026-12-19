@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
 using Shouldly;
 using VehicleRental.Vehicles.Endpoints;
 
@@ -72,5 +73,84 @@ public class AddVehicleLegalDocumentTests(TestWebApplication testWebApplication)
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await response.Content.ReadFromJsonAsync<string>()).ShouldBe("Vehicle not found.");
+    }
+
+    [Fact]
+    public async Task GivenEmptyNameAndPastValidTo_AddLegalDocument_ShouldReturnValidationProblem()
+    {
+        // Arrange
+        var client = await testWebApplication
+            .CreateClient()
+            .SignInAsAdminAsync(testWebApplication);
+
+        var vehicleId = await testWebApplication.SeedVehicleInVerificationAsync();
+
+        var addDocumentRequest = new AddVehicleLegalDocumentEndpoint.Request
+        {
+            Name = " ",
+            ValidTo = DateTimeOffset.UtcNow.AddDays(-1)
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync($"/vehicles/{vehicleId}/legal-documents", addDocumentRequest);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        problem.ShouldNotBeNull();
+        problem.Errors.Keys.ShouldBe(["Name", "ValidTo"], ignoreOrder: true);
+        problem.Errors["Name"].ShouldBe(["Document name cannot be empty."]);
+        problem.Errors["ValidTo"].ShouldBe(["ValidTo date must be in the future."]);
+    }
+
+    [Fact]
+    public async Task GivenNameTooLong_AddLegalDocument_ShouldReturnValidationProblem()
+    {
+        // Arrange
+        var client = await testWebApplication
+            .CreateClient()
+            .SignInAsAdminAsync(testWebApplication);
+
+        var vehicleId = await testWebApplication.SeedVehicleInVerificationAsync();
+
+        var addDocumentRequest = new AddVehicleLegalDocumentEndpoint.Request
+        {
+            Name = new string('D', 201),
+            ValidTo = DateTimeOffset.UtcNow.AddDays(30)
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync($"/vehicles/{vehicleId}/legal-documents", addDocumentRequest);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        problem.ShouldNotBeNull();
+        problem.Errors.Keys.ShouldBe(["Name"]);
+        problem.Errors["Name"].ShouldBe(["Document name cannot be longer than 200 characters."]);
+    }
+
+    [Fact]
+    public async Task GivenNameOfMaximumLength_AddLegalDocument_ShouldSucceed()
+    {
+        // Arrange
+        var client = await testWebApplication
+            .CreateClient()
+            .SignInAsAdminAsync(testWebApplication);
+
+        var vehicleId = await testWebApplication.SeedVehicleInVerificationAsync();
+
+        var addDocumentRequest = new AddVehicleLegalDocumentEndpoint.Request
+        {
+            Name = new string('D', 200),
+            ValidTo = DateTimeOffset.UtcNow.AddDays(30)
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync($"/vehicles/{vehicleId}/legal-documents", addDocumentRequest);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 }

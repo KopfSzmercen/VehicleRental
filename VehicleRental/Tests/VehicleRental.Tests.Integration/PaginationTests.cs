@@ -4,7 +4,7 @@ using Shouldly;
 using VehicleRental.Common.Pagination;
 using VehicleRental.Persistence;
 using VehicleRental.Vehicles.Domain;
-using VehicleRental.Vehicles.Infrastructure.ReadModels;
+using VehicleRental.Vehicles.Domain.Vehicles;
 
 namespace VehicleRental.Tests.Integration;
 
@@ -16,21 +16,18 @@ public class PaginationTests(TestWebApplication factory)
         var serviceScopeProvider = factory.Services.GetRequiredService<IServiceScopeFactory>();
 
         await using var scope = serviceScopeProvider.CreateAsyncScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<AppReadDbContext>();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         // Seed the database with test data
-        var vehicles = new List<VehicleReadModel>();
+        var vehicles = new List<Vehicle>();
 
         for (var i = 0; i < 100; i++)
-            vehicles.Add(new VehicleReadModel
-            {
-                Id = Guid.NewGuid(),
-                Name = $"Vehicle {i}",
-                RegistrationNumber = $"REG-{i}",
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = null,
-                CurrentGeoLocalization = GeoLocalization.Create(0, 0)
-            });
+            vehicles.Add(Vehicle.CreateNew(
+                $"Vehicle {i}",
+                $"REG-{i}",
+                GeoLocalization.Create(0, 0),
+                true,
+                DateTimeOffset.UtcNow));
 
         await dbContext.Vehicles.AddRangeAsync(vehicles);
         await dbContext.SaveChangesAsync();

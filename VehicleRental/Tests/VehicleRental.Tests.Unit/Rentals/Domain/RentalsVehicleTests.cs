@@ -266,7 +266,7 @@ public class RentalsVehicleTests
         var cancelledAt = Now.AddMinutes(minutesAfterNow);
 
         // Act
-        rentalsVehicle.CancelReservation(reservation.Id, OwnerId, cancelledAt);
+        rentalsVehicle.CancelReservation(cancelledAt);
 
         // Assert
         rentalsVehicle.Reservation.ShouldBeNull();
@@ -276,58 +276,12 @@ public class RentalsVehicleTests
     }
 
     [Fact]
-    public void CancelReservation_ByAnotherClient_ShouldNotCancel()
-    {
-        // Arrange
-        var rentalsVehicle = RentalsVehicle.CreateNew(Guid.NewGuid(), Now);
-        var reservation = ReservationFor(OwnerId);
-        rentalsVehicle.Reserve(reservation, true, Now);
-
-        // Act & Assert
-        Should.Throw<BusinessRuleValidationException>(() =>
-                rentalsVehicle.CancelReservation(reservation.Id, OtherClientId, Now))
-            .Message.ShouldBe($"Reservation with ID {reservation.Id} does not exist.");
-        rentalsVehicle.Reservation.ShouldBe(reservation);
-        reservation.Status.ShouldBe(ReservationStatus.Active);
-    }
-
-    [Fact]
-    public void CancelReservation_WithWrongId_ShouldNotCancel()
-    {
-        // Arrange
-        var rentalsVehicle = RentalsVehicle.CreateNew(Guid.NewGuid(), Now);
-        var reservation = ReservationFor(OwnerId);
-        rentalsVehicle.Reserve(reservation, true, Now);
-        var wrongId = Guid.NewGuid();
-
-        // Act & Assert
-        Should.Throw<BusinessRuleValidationException>(() =>
-                rentalsVehicle.CancelReservation(wrongId, OwnerId, Now))
-            .Message.ShouldBe($"Reservation with ID {wrongId} does not exist.");
-        reservation.Status.ShouldBe(ReservationStatus.Active);
-    }
-
-    [Fact]
     public void CancelReservation_WhenNotReserved_ShouldThrowBusinessRuleValidationException()
     {
         var rentalsVehicle = RentalsVehicle.CreateNew(Guid.NewGuid(), Now);
 
-        Should.Throw<BusinessRuleValidationException>(() =>
-            rentalsVehicle.CancelReservation(Guid.NewGuid(), OwnerId, Now));
-    }
-
-    [Fact]
-    public void CancelReservation_WhenReservationHasExpired_ShouldNotCancel()
-    {
-        // Arrange
-        var rentalsVehicle = RentalsVehicle.CreateNew(Guid.NewGuid(), Now);
-        var reservation = ReservationFor(OwnerId);
-        rentalsVehicle.Reserve(reservation, true, Now);
-
-        // Act & Assert
-        Should.Throw<BusinessRuleValidationException>(() =>
-            rentalsVehicle.CancelReservation(reservation.Id, OwnerId, WindowEnd));
-        reservation.Status.ShouldNotBe(ReservationStatus.Cancelled);
+        Should.Throw<BusinessRuleValidationException>(() => rentalsVehicle.CancelReservation(Now))
+            .Message.ShouldBe("Vehicle is not reserved.");
     }
 
     [Fact]

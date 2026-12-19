@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -9,12 +8,12 @@ using VehicleRental.Users.Infrastructure.Tokens;
 
 namespace VehicleRental.Users.Endpoints;
 
-internal sealed class SignInUserndpoint : IEndpoint
+internal sealed class SignInUserEndpoint : IEndpoint
 {
     public static void Map(IEndpointRouteBuilder app)
     {
         app.MapPost("sign-in", Handle)
-            .WithRequestValidation<RequestValidator>()
+            .WithRequestValidation<Request>()
             .WithSummary("Sign in user and return JWT token");
     }
 
@@ -25,7 +24,7 @@ internal sealed class SignInUserndpoint : IEndpoint
         [FromServices] SignInManager<User> signInManager,
         [FromServices] UserManager<User> userManager,
         [FromServices] ITokensManager tokensManager,
-        [FromBody] Reuqest request)
+        [FromBody] Request request)
     {
         var user = await userManager.FindByEmailAsync(request.Email);
 
@@ -43,30 +42,20 @@ internal sealed class SignInUserndpoint : IEndpoint
 
         var userRoles = await userManager.GetRolesAsync(user);
 
-        var userClaims = await userManager.GetClaimsAsync(user);
+        var token = tokensManager.CreateToken(user.Id, userRoles.ToList());
 
-        foreach (var role in userRoles) userClaims.Add(new Claim(ClaimTypes.Role, role));
-
-        var token = tokensManager.CreateToken(
-            user.Id,
-            userRoles.ToList(),
-            [
-                ..userClaims.ToList()
-            ]
-        );
-
-        return TypedResults.Ok(new Response(token.AccessToken, token.RefreshToken));
+        return TypedResults.Ok(new Response(token.AccessToken));
     }
 
-    public sealed record Response(string Token, string RefreshToken);
+    public sealed record Response(string Token);
 
-    public sealed record Reuqest
+    public sealed record Request
     {
         public string Email { get; init; } = null!;
         public string Password { get; init; } = null!;
     }
 
-    private sealed class RequestValidator : AbstractValidator<Reuqest>
+    private sealed class RequestValidator : AbstractValidator<Request>
     {
         public RequestValidator()
         {

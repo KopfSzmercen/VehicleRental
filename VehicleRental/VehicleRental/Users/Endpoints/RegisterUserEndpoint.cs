@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -34,11 +33,6 @@ internal class RegisterUserEndpoint : IEndpoint
 
         await userManager.AddToRolesAsync(user, [UserRole.User]);
 
-        await userManager.AddClaimsAsync(user, [
-            new Claim("UserId", user.Id.ToString()),
-            new Claim("SendEmails", true.ToString())
-        ]);
-
         return TypedResults.Ok(user.Id);
     }
 
@@ -54,7 +48,9 @@ internal class RegisterUserEndpoint : IEndpoint
         {
             RuleFor(x => x.Email)
                 .NotEmpty()
-                .EmailAddress();
+                .EmailAddress()
+                .MaximumLength(256)
+                .WithMessage("Email cannot be longer than 256 characters.");
 
             RuleFor(x => x.Password)
                 .NotEmpty();

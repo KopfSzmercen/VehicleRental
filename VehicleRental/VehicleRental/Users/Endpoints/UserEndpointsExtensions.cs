@@ -15,7 +15,7 @@ internal static class UsersEndpointsExtensions
 
         group
             .MapEndpoint<RegisterUserEndpoint>()
-            .MapEndpoint<SignInUserndpoint>()
+            .MapEndpoint<SignInUserEndpoint>()
             .MapEndpoint<GetMeEndpoint>();
     }
 }
