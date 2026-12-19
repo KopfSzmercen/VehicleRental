@@ -6,6 +6,7 @@ internal static class ErrorHandlingExtensions
     {
         services.AddExceptionHandler<BusinessRuleValidationExceptionHandler>();
         services.AddExceptionHandler<PaymentGatewayUnavailableExceptionHandler>();
+        services.AddExceptionHandler<BadHttpRequestExceptionHandler>();
         services.AddProblemDetails();
 
         return services;

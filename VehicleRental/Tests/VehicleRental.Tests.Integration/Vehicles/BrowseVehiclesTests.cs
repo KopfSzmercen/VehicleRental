@@ -149,4 +149,25 @@ public class BrowseVehiclesTests(TestWebApplication testWebApplication) : IDispo
         page.PageNumber.ShouldBe(expectedPageNumber);
         page.PageSize.ShouldBe(expectedPageSize);
     }
+
+    [Theory]
+    [InlineData("PageNumber=abc&PageSize=10", "Failed to bind parameter \"int PageNumber\" from \"abc\".")]
+    [InlineData("PageNumber=1&PageSize=abc", "Failed to bind parameter \"int PageSize\" from \"abc\".")]
+    [InlineData("PageNumber=2147483648&PageSize=10", "Failed to bind parameter \"int PageNumber\" from \"2147483648\".")]
+    public async Task GivenUnparseablePagingParameter_BrowseVehicles_ShouldReturnBadRequest(
+        string query,
+        string expectedMessage)
+    {
+        // Arrange
+        var client = await testWebApplication
+            .CreateClient()
+            .SignInAsAdminAsync(testWebApplication);
+
+        // Act
+        var response = await client.GetAsync($"/vehicles?{query}");
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.Content.ReadFromJsonAsync<string>()).ShouldBe(expectedMessage);
+    }
 }

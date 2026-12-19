@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -333,6 +334,33 @@ public class CreatingReservationTests(TestWebApplication testWebApplication) : I
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await response.Content.ReadFromJsonAsync<string>()).ShouldBe("Vehicle is already rented.");
+
+        using var assertScope = testWebApplication.Services.CreateScope();
+        var dbContext = assertScope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        (await dbContext.Set<Reservation>().CountAsync()).ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData("not-a-date")]
+    [InlineData("9999-12-31T23:59:59-01:00")]
+    public async Task GivenUnparseableStartDate_CreateReservation_ShouldReturnBadRequestAndNotSaveReservation(
+        string startDate)
+    {
+        // Arrange
+        var client = await testWebApplication.CreateClient().SignInAsUserAsync(testWebApplication);
+        var vehicleId = await testWebApplication.SeedAvailableVehicleAsync();
+        var body = $$"""{"vehicleId":"{{vehicleId}}","startDate":"{{startDate}}","durationInSeconds":3600}""";
+
+        // Act
+        var response = await client.PostAsync(
+            "/reservations",
+            new StringContent(body, Encoding.UTF8, "application/json"));
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.Content.ReadFromJsonAsync<string>())
+            .ShouldBe("Failed to read parameter \"Request request\" from the request body as JSON.");
 
         using var assertScope = testWebApplication.Services.CreateScope();
         var dbContext = assertScope.ServiceProvider.GetRequiredService<AppDbContext>();
